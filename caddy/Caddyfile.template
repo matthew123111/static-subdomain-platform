@@ -1,0 +1,21 @@
+{
+  auto_https disable_redirects
+}
+
+{{PANEL_LABEL}} {
+  encode zstd gzip
+  reverse_proxy app:5000
+  header {
+    -Server
+  }
+  {{PANEL_TLS}}
+}
+
+{{SITES_LABEL}} {
+  encode zstd gzip
+  reverse_proxy app:5000
+  header {
+    -Server
+  }
+  {{SITES_TLS}}
+}

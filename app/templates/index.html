@@ -1,0 +1,48 @@
+{% extends "base.html" %}
+
+{% block title %}{{ app_name }}{% endblock %}
+
+{% block content %}
+  <section class="hero">
+    <div class="hero-copy">
+      <p class="eyebrow">Self-hosted static site platform</p>
+      <h1>Approve users, assign subdomains, and publish static sites on your own domain.</h1>
+      <p class="hero-text">
+        This stack uses Flask, SQLite, Caddy, and Docker Compose. It works with wildcard DNS on Cloudflare or any other normal DNS provider. Cloudflare is optional, not required.
+      </p>
+      <div class="hero-actions">
+        <a class="button button-primary" href="{{ url_for('panel.signup') }}">Create an account</a>
+        <a class="button button-secondary" href="{{ url_for('panel.login') }}">User login</a>
+        <a class="button button-ghost" href="{{ url_for('panel.admin_login') }}">Admin login</a>
+      </div>
+    </div>
+    <div class="hero-panel">
+      <div class="hero-card">
+        <h2>v1 features</h2>
+        <ul class="feature-list">
+          <li>Manual admin approval before publishing</li>
+          <li>One static site per approved user</li>
+          <li>Wildcard subdomains like <code>matthew.{{ sites_domain }}</code></li>
+          <li>ZIP upload or single <code>index.html</code> upload</li>
+          <li>Instant suspend, disable, and delete controls</li>
+          <li>Audit log for signup, approval, claim, publish, suspend, and delete</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <section class="panel-grid">
+    <article class="card">
+      <h2>Control Plane</h2>
+      <p>Run the dashboard on <code>{{ panel_domain }}</code> and keep user sites isolated on <code>*.{{ sites_domain }}</code>.</p>
+    </article>
+    <article class="card">
+      <h2>Safe by default</h2>
+      <p>Passwords are hashed, uploads are size-limited, ZIP archives are extracted safely, and user content is served as static files only.</p>
+    </article>
+    <article class="card">
+      <h2>Deployable in a homelab</h2>
+      <p>Single Flask app, single SQLite database, single Caddy edge. No Node runtime, no Kubernetes, no paid dependency.</p>
+    </article>
+  </section>
+{% endblock %}

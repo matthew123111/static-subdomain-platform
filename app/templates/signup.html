@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+
+{% block title %}Sign Up · {{ app_name }}{% endblock %}
+
+{% block content %}
+  <section class="auth-shell">
+    <form class="card auth-card" method="post">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <p class="eyebrow">Create account</p>
+      <h1>Request publishing access</h1>
+      <label class="field">
+        <span>Username</span>
+        <input type="text" name="username" minlength="3" maxlength="32" pattern="[a-z0-9-]+" required autocomplete="username">
+      </label>
+      <label class="field">
+        <span>Email</span>
+        <input type="email" name="email" required autocomplete="email">
+      </label>
+      <label class="field">
+        <span>Password</span>
+        <input type="password" name="password" minlength="12" required autocomplete="new-password">
+      </label>
+      <label class="field">
+        <span>Confirm password</span>
+        <input type="password" name="confirm_password" minlength="12" required autocomplete="new-password">
+      </label>
+      <button class="button button-primary button-block" type="submit">Create account</button>
+      <p class="helper-text">If approval is enabled, your account will stay pending until an admin approves it.</p>
+    </form>
+  </section>
+{% endblock %}

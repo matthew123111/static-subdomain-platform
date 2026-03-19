@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+
+{% block title %}Admin Login · {{ app_name }}{% endblock %}
+
+{% block content %}
+  <section class="auth-shell">
+    <form class="card auth-card" method="post">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <p class="eyebrow">Admin login</p>
+      <h1>Sign in as platform admin</h1>
+      <label class="field">
+        <span>Email</span>
+        <input type="email" name="email" required autocomplete="email">
+      </label>
+      <label class="field">
+        <span>Password</span>
+        <input type="password" name="password" required autocomplete="current-password">
+      </label>
+      <button class="button button-primary button-block" type="submit">Login</button>
+      <p class="helper-text">Use the bootstrap admin credentials from <code>.env</code>.</p>
+    </form>
+  </section>
+{% endblock %}

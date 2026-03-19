@@ -1,0 +1,181 @@
+{% extends "base.html" %}
+
+{% block title %}Admin Dashboard · {{ app_name }}{% endblock %}
+
+{% block content %}
+  <section class="section-header">
+    <div>
+      <p class="eyebrow">Admin dashboard</p>
+      <h1>Platform control plane</h1>
+      <p class="section-text">Manage approvals, subdomains, publishing state, and storage usage.</p>
+    </div>
+    <div class="pill-group">
+      <span class="pill">{{ stats.users }} users</span>
+      <span class="pill">{{ stats.approved_users }} approved</span>
+      <span class="pill">{{ stats.sites_live }} live sites</span>
+      <span class="pill">{{ stats.storage_used|bytesize }} in current view</span>
+    </div>
+  </section>
+
+  <section class="card">
+    <form class="search-form" method="get">
+      <label class="field field-inline">
+        <span>Search users or subdomains</span>
+        <input type="text" name="q" value="{{ query }}" placeholder="username, email, or slug">
+      </label>
+      <button class="button button-primary" type="submit">Search</button>
+    </form>
+  </section>
+
+  <section class="panel-grid panel-grid-wide">
+    <article class="card card-table">
+      <h2>Users</h2>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>User</th>
+              <th>Email</th>
+              <th>Status</th>
+              <th>Subdomain</th>
+              <th>Storage</th>
+              <th>Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for user in users %}
+              <tr>
+                <td>{{ user.username }}</td>
+                <td>{{ user.email }}</td>
+                <td><span class="status status-{{ user.status }}">{{ user.status }}</span></td>
+                <td>
+                  {% if user.site and user.site.slug %}
+                    {{ user.site.slug }}.{{ sites_domain }}
+                  {% else %}
+                    Unclaimed
+                  {% endif %}
+                </td>
+                <td>{{ user.storage_used_bytes|bytesize }}</td>
+                <td>
+                  <div class="action-row">
+                    <form method="post" action="{{ url_for('panel.admin_update_user_status', user_id=user.id) }}">
+                      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                      <input type="hidden" name="action" value="approve">
+                      <button class="button button-small button-primary" type="submit">Approve</button>
+                    </form>
+                    <form method="post" action="{{ url_for('panel.admin_update_user_status', user_id=user.id) }}">
+                      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                      <input type="hidden" name="action" value="deny">
+                      <button class="button button-small button-secondary" type="submit">Deny</button>
+                    </form>
+                    <form method="post" action="{{ url_for('panel.admin_update_user_status', user_id=user.id) }}">
+                      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                      <input type="hidden" name="action" value="suspend">
+                      <button class="button button-small button-danger" type="submit">Suspend</button>
+                    </form>
+                  </div>
+                </td>
+              </tr>
+            {% else %}
+              <tr>
+                <td colspan="6">No users found.</td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </article>
+
+    <article class="card card-table">
+      <h2>Sites</h2>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Subdomain</th>
+              <th>Owner</th>
+              <th>Status</th>
+              <th>Upload</th>
+              <th>Storage</th>
+              <th>Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for site in sites %}
+              <tr>
+                <td>
+                  {% if site.slug %}
+                    {{ site.slug }}.{{ sites_domain }}
+                  {% else %}
+                    Unclaimed
+                  {% endif %}
+                </td>
+                <td>{{ site.user.email }}</td>
+                <td><span class="status status-{{ site.status }}">{{ site.status }}</span></td>
+                <td>{{ site.uploaded_filename or 'None' }}</td>
+                <td>{{ site.content_bytes|bytesize }}</td>
+                <td>
+                  <div class="action-row">
+                    <form method="post" action="{{ url_for('panel.admin_update_site_status', site_id=site.id) }}">
+                      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                      <input type="hidden" name="action" value="enable">
+                      <button class="button button-small button-primary" type="submit">Enable</button>
+                    </form>
+                    <form method="post" action="{{ url_for('panel.admin_update_site_status', site_id=site.id) }}">
+                      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                      <input type="hidden" name="action" value="disable">
+                      <button class="button button-small button-secondary" type="submit">Disable</button>
+                    </form>
+                    <form method="post" action="{{ url_for('panel.admin_update_site_status', site_id=site.id) }}" data-confirm="Delete published files for {{ site.slug or 'this site' }}?">
+                      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                      <input type="hidden" name="action" value="delete">
+                      <button class="button button-small button-danger" type="submit">Delete</button>
+                    </form>
+                  </div>
+                </td>
+              </tr>
+            {% else %}
+              <tr>
+                <td colspan="6">No sites found.</td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </article>
+  </section>
+
+  <section class="card card-table">
+    <h2>Audit log</h2>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Time</th>
+            <th>Event</th>
+            <th>Actor</th>
+            <th>Target</th>
+            <th>Message</th>
+            <th>IP</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for entry in audit_logs %}
+            <tr>
+              <td>{{ entry.created_at.strftime('%Y-%m-%d %H:%M:%S UTC') }}</td>
+              <td>{{ entry.event_type }}</td>
+              <td>{{ entry.actor_email or 'system' }}</td>
+              <td>{{ entry.target_type }} {{ entry.target_id or '' }}</td>
+              <td>{{ entry.message }}</td>
+              <td>{{ entry.ip_address or 'unknown' }}</td>
+            </tr>
+          {% else %}
+            <tr>
+              <td colspan="6">No audit events yet.</td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </section>
+{% endblock %}

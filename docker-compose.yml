@@ -1,0 +1,56 @@
+services:
+  app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: static-subdomain-platform-app
+    restart: unless-stopped
+    env_file:
+      - .env
+    volumes:
+      - ./data/sqlite:/data
+      - ./data/storage:/storage
+    expose:
+      - "5000"
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fsS http://127.0.0.1:5000/healthz >/dev/null || exit 1"]
+      interval: 30s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+    networks:
+      - platform_net
+
+  caddy:
+    build:
+      context: ./caddy
+      dockerfile: Dockerfile
+    container_name: static-subdomain-platform-caddy
+    restart: unless-stopped
+    depends_on:
+      app:
+        condition: service_healthy
+    env_file:
+      - .env
+    ports:
+      - "${CADDY_HTTP_PORT:-8080}:80"
+      - "${CADDY_HTTPS_PORT:-8443}:443"
+    volumes:
+      - ./caddy/Caddyfile.template:/etc/caddy/Caddyfile.template:ro
+      - ./caddy/certs:/certs:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    networks:
+      - platform_net
+
+volumes:
+  caddy_data:
+  caddy_config:
+
+networks:
+  platform_net:
+    name: static-subdomain-platform_net
+    driver: bridge
+    ipam:
+      config:
+        - subnet: "${DOCKER_SUBNET:-192.168.48.0/20}"

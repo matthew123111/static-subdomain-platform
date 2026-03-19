@@ -1,0 +1,91 @@
+{% extends "base.html" %}
+
+{% block title %}Dashboard · {{ app_name }}{% endblock %}
+
+{% block content %}
+  <section class="section-header">
+    <div>
+      <p class="eyebrow">User dashboard</p>
+      <h1>{{ current_user.username }}</h1>
+      <p class="section-text">Account status: <strong class="status status-{{ user.status }}">{{ user.status }}</strong></p>
+    </div>
+    <div class="pill-group">
+      <span class="pill">Storage {{ user.storage_used_bytes|bytesize }}</span>
+      <span class="pill">Publish status {{ publish_label }}</span>
+    </div>
+  </section>
+
+  <section class="panel-grid">
+    <article class="card">
+      <h2>Subdomain</h2>
+      <p>Choose only the left-most slug. The platform appends the final domain automatically.</p>
+      <form method="post" action="{{ url_for('panel.claim_site') }}" data-slug-preview data-sites-domain="{{ sites_domain }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <label class="field">
+          <span>Slug</span>
+          <input
+            type="text"
+            name="slug"
+            value="{{ site.slug or '' }}"
+            minlength="3"
+            maxlength="30"
+            pattern="[a-z0-9-]+"
+            placeholder="matthew"
+            required
+          >
+        </label>
+        <p class="domain-preview">Final domain: <strong data-preview-target>{{ full_domain or 'your-name.' ~ sites_domain }}</strong></p>
+        <button class="button button-primary" type="submit" {% if user.status != 'approved' %}disabled{% endif %}>Save subdomain</button>
+      </form>
+      <p class="helper-text">Reserved names are blocked: {{ reserved_slugs|join(', ') }}</p>
+    </article>
+
+    <article class="card">
+      <h2>Publish site</h2>
+      <p>Upload a single <code>index.html</code> file or a ZIP archive with <code>index.html</code> at the root.</p>
+      <form method="post" action="{{ url_for('panel.upload_site') }}" enctype="multipart/form-data">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <label class="field">
+          <span>Site upload</span>
+          <input type="file" name="site_file" accept=".html,.zip" required {% if not can_publish %}disabled{% endif %}>
+        </label>
+        <button class="button button-primary" type="submit" {% if not can_publish %}disabled{% endif %}>Upload and publish</button>
+      </form>
+      <p class="helper-text">Per upload limit: {{ max_upload_mb }} MB. Per user limit: {{ max_total_mb }} MB.</p>
+      {% if site.last_error %}
+        <div class="inline-alert inline-alert-error">{{ site.last_error }}</div>
+      {% endif %}
+    </article>
+
+    <article class="card">
+      <h2>Current site</h2>
+      {% if full_domain %}
+        <p><strong>{{ full_domain }}</strong></p>
+      {% else %}
+        <p>No subdomain claimed yet.</p>
+      {% endif %}
+      <ul class="key-list">
+        <li>Site status: <strong class="status status-{{ site.status }}">{{ site.status }}</strong></li>
+        <li>Last upload: <strong>{{ site.uploaded_filename or 'None' }}</strong></li>
+        <li>Storage path: <code>{{ site.storage_path }}</code></li>
+      </ul>
+      {% if site.slug and site.status == 'active' %}
+        <a class="button button-secondary" href="https://{{ full_domain }}" target="_blank" rel="noreferrer">Open site</a>
+      {% endif %}
+      <form method="post" action="{{ url_for('panel.delete_site') }}" data-confirm="Delete the published site files for {{ full_domain or 'this user' }}?">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <button class="button button-danger" type="submit">Delete published site</button>
+      </form>
+    </article>
+  </section>
+
+  <section class="card">
+    <h2>Status guide</h2>
+    <ul class="feature-list">
+      <li><strong>pending</strong>: you can log in, but you cannot publish until an admin approves your account.</li>
+      <li><strong>approved</strong>: you can claim a slug and publish one static site.</li>
+      <li><strong>denied</strong>: your account cannot publish.</li>
+      <li><strong>suspended</strong>: your published site stops serving until an admin approves you again.</li>
+    </ul>
+  </section>
+{% endblock %}
